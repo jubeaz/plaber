@@ -1,11 +1,8 @@
 #plbr_mssql_instance_name: "{{hostname}}"
 plbr_mssql_sa_password: "zdP3_q9yFLVHRXv4Agwb6Q"
-#plbr_mssql_svcaccount_method: 'gmsa' # domain, gmsa, local
-#plbr_mssql_svcaccount_key: "ichi" 
-#plbr_mssql_svcaccount_method: 'local' # domain, gmsa, local
-#plbr_mssql_svcaccount_local: NetworkService #  "NetworkService, System, LocalService"'
-plbr_mssql_svcaccount_method: 'gmsa' # domain, gmsa, local
-plbr_mssql_svcaccount_key: "ichi" # default : 'NT AUTHORITY\\NETWORK SERVICE'
+plbr_mssql_svc_account_method: 'gmsa' # domain, gmsa, local
+plbr_mssql_svc_account_key: "ichi" # default : 'NT AUTHORITY\\NETWORK SERVICE'
+#plbr_mssql_svc_account_local: NetworkService #  "NetworkService, System, LocalService"'
 
 plbr_mssql_sysadmins: ["RESEARCH\\U_SYSADMIN_FENRIS"]
 
