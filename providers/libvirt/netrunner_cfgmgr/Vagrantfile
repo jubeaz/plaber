@@ -48,8 +48,6 @@ Vagrant.configure("2") do |config|
       firmware: "uefi",
       image: "qemu-jubeaz-uefi-windows-2025",
       version: nil,
-      #image: "jubeaz/windows_2025_uefi",
-      #version: "2026.04.01",
       username: "jubeaz",
       password: "jubeaz"
     },
@@ -296,7 +294,6 @@ Vagrant.configure("2") do |config|
           end
           box_provider.nvram = nvram
           box_provider.loader = loader
-          #box_provider.machine_type = 'q35'
           ## Requires swtpm and swtpm-tools
           box_provider.tpm_model = "tpm-crb"
           box_provider.tpm_type = "emulator"

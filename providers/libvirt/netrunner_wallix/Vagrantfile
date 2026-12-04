@@ -1,4 +1,3 @@
-# vagrant plugin install vagrant-libvirt
 require 'fileutils'
 
 Vagrant.configure("2") do |config|
@@ -7,15 +6,17 @@ Vagrant.configure("2") do |config|
   management_network_prefix = "192.168.121"
   storage_pool_name = "vms"
   efi_path='/var/lib/libvirt/images/efi'
+  ovmf_path = File.expand_path("../../ovmf/usr/share/OVMF", __dir__)
+  firmware_permissions = 0666
+  nvram_permissions = 0666
   owner = 'jubeaz'
   group = 'libvirt-qemu'
   graphics_passwd = 'Zaebuj12345+-'
-  permissions = 0666  # This is octal for 664
   bridge = {
     dev: "br0",
     name: "virbr_plaber",
     mask: "255.255.255.0",
-    network: "192.168.10",
+    network: "192.168.1.0",
     gw: "192.168.1.1"
   }
 #   bridge: {name: "br1", mask: "255.255.0.0", network: "192.168.58.0", gw: "192.168.2.1"}
@@ -40,6 +41,33 @@ Vagrant.configure("2") do |config|
     }
   }
 
+  box_images = {
+    w25: {
+      os: "windows",
+      firmware: "uefi",
+      image: "qemu-jubeaz-uefi-windows-2025",
+      version: nil,
+      username: "jubeaz",
+      password: "jubeaz"
+    },
+    arch: {
+      os: "archlinux",
+      firmware: "bios",
+      image: "jubeaz/archlinux_x64_bios",
+      version: "2026.04.01",
+      username: "jubeaz",
+      password: "jubeaz"
+    },
+    debian: {
+      os: "debian",
+      firmware: "bios",
+      image: "debian/trixie64",
+      version: "13.20260121.1",
+      username: "vagrant",
+      password: "vagrant"
+    }
+  }
+
   box_defs = [
     { 
       role: "firewall",
@@ -61,68 +89,19 @@ Vagrant.configure("2") do |config|
     		}
     	],
       ip_p: "192.168.1.100",
-      # box_img: "archlinux/archlinux", 
-      # box_img_version: "20241001.267073", 
-      box_img: "qemu-jubeaz-bios-archlinux-x86_64",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "arch", 
+      box_image: :arch,
       ram: 1*1024,
-      cpu: 1,
-      firmware: "bios"
+      cpu: 1
     },
-#    { 
-#      # only internal
-#      role: "member",
-#      bname: "nrunner_wld_dc", 
-#  	  net: net_defs[:weyland], 
-#      relative_ip: "2", 
-#      box_img: "qemu-jubeaz-uefi-windows-2022",
-#      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-#      username: "jubeaz",
-#      password: "jubeaz",
-#      os: "windows", 
-#      ram: 2*1024,
-#      cpu: 2,
-#      firmware: "uefi"
-#    },
-#    { 
-#      # internal and public
-#      role: "member",
-#      bname: "nrunner_wld_srv01", 
-#      relative_ip: "10", 
-#  	  net: net_defs[:weyland], 
-#      box_img: "qemu-jubeaz-uefi-windows-2022",
-#      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-#      username: "jubeaz",
-#      password: "jubeaz",
-#      os: "windows", 
-#      #ram: 2*1024,
-#      ram: 4*1024,
-#      cpu: 2,
-#      firmware: "uefi"
-#    },
     { 
       # only internal
       role: "member",
       bname: "nrunner_haas_dc", 
       relative_ip: "2", 
   	  net: net_defs[:haas], 
-      #box_img: "qemu-jubeaz-uefi-windows-2022",
-      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-      box_img: "qemu-jubeaz-uefi-windows-2025",
-      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "windows", 
+      box_image: :w25,
       ram: 2*1024,
-      # ram: 4*1024,
-      cpu: 2,
-      firmware: "uefi"
+      cpu: 2
     },
     { 
       # only internal
@@ -130,138 +109,55 @@ Vagrant.configure("2") do |config|
       bname: "nrunner_haas_srv01", 
       relative_ip: "10", 
   	  net: net_defs[:haas], 
-      #box_img: "qemu-jubeaz-uefi-windows-2022",
-      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-      box_img: "qemu-jubeaz-uefi-windows-2025",
-      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "windows", 
-      # ram: 2*1024,
+      box_image: :w25,
       ram: 4*1024,
-      cpu: 2,
-      firmware: "uefi"
+      cpu: 2
     },
     { 
       # only internal
       role: "member",
       bname: "nrunner_haas_srv02", 
       relative_ip: "11", 
-  	   net: net_defs[:haas], 
-      #box_img: "qemu-jubeaz-uefi-windows-2022",
-      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-      box_img: "qemu-jubeaz-uefi-windows-2025",
-      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "windows", 
-      #ram: 2*1024,
+  	  net: net_defs[:haas], 
+      box_image: :w25,
       ram: 4*1024,
-      cpu: 2,
-      firmware: "uefi"
+      cpu: 2
     },
     { 
       # only internal
       role: "member",
       bname: "nrunner_haas_srv03", 
       relative_ip: "12", 
-  	  net: net_defs[:haas], 
-      #box_img: "qemu-jubeaz-uefi-windows-2022",
-      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-      box_img: "qemu-jubeaz-uefi-windows-2025",
-      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "windows", 
-      #ram: 2*1024,
+  	   net: net_defs[:haas], 
+      box_image: :w25,
       ram: 4*1024,
-      cpu: 2,
-      firmware: "uefi"
+      cpu: 2
     },
     { 
       # only internal
       role: "member",
       bname: "nrunner_haas_ws01", 
       relative_ip: "20", 
-  	   net: net_defs[:haas], 
-      #box_img: "qemu-jubeaz-uefi-windows-2022",
-      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-      box_img: "qemu-jubeaz-uefi-windows-2025",
-      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-      username: "jubeaz",
-      password: "jubeaz",
-      os: "windows", 
-      #ram: 2*1024,
+  	   net: net_defs[:research], 
+      box_image: :w25,
       ram: 4*1024,
-      cpu: 2,
-      firmware: "uefi"
+      cpu: 2
     }
-#    { 
-#      # only internal
-#      role: "member",
-#      bname: "nrunner_rsc_dc", 
-#      relative_ip: "2", 
-#  	  net: net_defs[:research], 
-#      box_img: "qemu-jubeaz-uefi-windows-2022",
-#      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-#      username: "jubeaz",
-#      password: "jubeaz",
-#      os: "windows", 
-#      ram: 2*1024,
-#      cpu: 2,
-#      firmware: "uefi"
-#    },
-#    { 
-#      # only internal
-#      role: "member",
-#      bname: "nrunner_rsc_srv01", 
-#      relative_ip: "10", 
-#  	  net: net_defs[:research], 
-#      box_img: "qemu-jubeaz-uefi-windows-2022",
-#      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-#      os: "windows", 
-#      #ram: 2*1024,
-#      ram: 4*1024,
-#      cpu: 2,
-#      firmware: "uefi"
-#    },
-#    { 
-#      # only internal
-#      role: "member",
-#      bname: "nrunner_rsc_ws01", 
-#      relative_ip: "20", 
-#  	  net: net_defs[:research], 
-#      box_img: "qemu-jubeaz-uefi-windows-2022",
-#      #box_img: "qemu-jubeaz-uefi-windows-2022-core",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025",
-#      #box_img: "qemu-jubeaz-uefi-windows-2025-core",
-#      username: "jubeaz",
-#      password: "jubeaz",
-#      os: "windows", 
-#      #ram: 2*1024,
-#      ram: 4*1024,
-#      cpu: 2,
-#      firmware: "uefi"
-#    }
   ]
-
-# NVRAM_PATH="#{config.vm.provider(:libvirt).nvram}"
-  config.trigger.after :destroy do |trigger|
-    trigger.name = "Delete nvram"
-    trigger.warn = "Deleting NVRAM file of #{config.vm.box}"
-#    trigger.run = { inline: <<-SHELL
-#        VM_NAME="#{config.vm.box}"
-#        NVRAM_PATH=$(virsh dumpxml $VM_NAME | grep "nvram" | sed 's/.*nvram="\([^"]*\)".*/\1/')
-#        echo "Deleting NVRAM file at: $NVRAM_PATH"
-#        # Remove the NVRAM file
-#        #rm -f $NVRAM_PATH
-#      SHELL
-#    }
-  end
+  
+## NVRAM_PATH="#{config.vm.provider(:libvirt).nvram}"
+#  config.trigger.after :destroy do |trigger|
+#    trigger.name = "Delete nvram"
+#    trigger.warn = "Deleting NVRAM file of #{config.vm.box}"
+##    trigger.run = { inline: <<-SHELL
+##        VM_NAME="#{config.vm.box}"
+##        NVRAM_PATH=$(virsh dumpxml $VM_NAME | grep "nvram" | sed 's/.*nvram="\([^"]*\)".*/\1/')
+##        echo "Deleting NVRAM file at: $NVRAM_PATH"
+##        # Remove the NVRAM file
+##        #rm -f $NVRAM_PATH
+##      SHELL
+##    }
+#  end
 
   # no autoupdate if vagrant-vbguest is installed
   if Vagrant.has_plugin?("vagrant-vbguest") then
@@ -300,6 +196,8 @@ Vagrant.configure("2") do |config|
   end
 
   box_defs.each do |box_def|
+    image = box_images.fetch(box_def[:box_image])
+
     config.vm.define box_def[:bname] do |box|
       box.vm.provider "libvirt" do |box_provider|
         #box_provider.graphics_type = "vnc"
@@ -307,20 +205,33 @@ Vagrant.configure("2") do |config|
         box_provider.memory = box_def[:ram]
         box_provider.cpus = box_def[:cpu]
         box_provider.keymap = "fr"
+        box_provider.video_type = "virtio"
+        box_provider.cpu_mode = "host-passthrough"
+        box_provider.machine_type = 'q35'
+        box_provider.usb_controller( model: image[:os] == "debian" ? "ehci" : "qemu-xhci")
+        (box_def[:usb_devices] || []).each do |usb|
+          box_provider.usb :vendor => "#{usb[:vendor]}", :product => "#{usb[:product]}", startupPolicy: "optional"
+          #box_provider.qemuargs :value => "usb-host,vendorid=#{usb[:vendor]},productid=#{usb[:product]}"
+        end
+
         box_provider.input type:"tablet", bus: "usb" # solve mouse capture of VNC
-        if box_def[:firmware] == "uefi"
+        if image[:firmware] == "uefi"
           box_provider.nested = true # nested virtualization
-          unless File.exist?("#{efi_path}/OVMF_CODE_4M.ms.fd")
-            FileUtils.cp("../../ovmf/usr/share/OVMF/OVMF_CODE_4M.ms.fd", "#{efi_path}/OVMF_CODE_4M.ms.fd")
-            FileUtils.chmod(permissions, "#{efi_path}/OVMF_CODE_4M.ms.fd")
+          loader_t = File.join(ovmf_path, "OVMF_CODE_4M.ms.fd")
+          loader = File.join(efi_path, "OVMF_CODE_4M.ms.fd")
+          nvram_t  = File.join(ovmf_path, "OVMF_VARS_4M.ms.fd")
+          nvram = File.join(efi_path, "#{box_def[:bname]}_OVMF_VARS.4M.ms.fd")
+          
+          unless File.exist?(loader)
+            FileUtils.cp(loader_t, loader)
+            FileUtils.chmod(firmware_permissions, loader)
           end
-          unless File.exist?("#{efi_path}/#{box_def[:bname]}_OVMF_VARS.4M.ms.fd")
-            FileUtils.cp("../../ovmf/usr/share/OVMF/OVMF_VARS_4M.ms.fd", "#{efi_path}/#{box_def[:bname]}_OVMF_VARS.4M.ms.fd")
-            FileUtils.chmod(permissions, "#{efi_path}/#{box_def[:bname]}_OVMF_VARS.4M.ms.fd")
+          unless File.exist?(nvram)
+            FileUtils.cp(nvram_t, nvram)
+            FileUtils.chmod(nvram_permissions, nvram)
           end
-          box_provider.nvram = "#{efi_path}/#{box_def[:bname]}_OVMF_VARS.4M.ms.fd"
-          box_provider.loader = "#{efi_path}/OVMF_CODE_4M.ms.fd"
-          box_provider.machine_type = 'q35'
+          box_provider.nvram = nvram
+          box_provider.loader = loader
           ## Requires swtpm and swtpm-tools
           box_provider.tpm_model = "tpm-crb"
           box_provider.tpm_type = "emulator"
@@ -328,36 +239,23 @@ Vagrant.configure("2") do |config|
           # box_provider.tpm_path =
           box_provider.video_vram = 16384
           box_provider.graphics_type = "spice"
-          #box_provider.graphics_ip = "0.0.0.0"   # Can be 127.0.0.1 if tunneling only
-          box_provider.graphics_passwd = "#{graphics_passwd}"
+          #libvirt.graphics_ip = "0.0.0.0"   # Can be 127.0.0.1 if tunneling only
+          #libvirt.graphics_passwd = "#{graphics_passwd}"
           box_provider.video_type = "virtio"
+          # https://libvirt.org/formatdomain.html#sound-devices
+          box_provider.sound_type = "ich9"
+        end # end uefi
+      end # end provider
+      box.vm.box_download_insecure = false
+      box.vm.box_check_update = false
+      box.vm.box = image[:image]
 
-          #box_provider.launchsecurity :type => 'sev', :cbitpos => 47, :reducedPhysBits => 1, :policy => "0x0003"
-          #box_provider.memtune :type => "hard_limit", :value => 2500000 # Note here the value in kB (not in Mb)
-#          #box_provider.customize ["modifyvm", :id, '--audio-driver', 'alsa', '--audio-controller', 'hda', '--audio-enabled', 'on']
-#          #box_provider.customize ["modifyvm", :id, '--vram', '128']
-#          box_provider.customize ["modifyvm", :id, '--nested-hw-virt', 'on']
-#          box_provider.customize ["modifyvm", :id, '--firmware', 'efi64']
-#          box_provider.customize ["modifynvram", :id, 'inituefivarstore']
-#          box_provider.customize ["modifynvram", :id, 'enrollorclpk']
-#          box_provider.customize ["modifynvram", :id, 'enrollmssignatures']
-        end
-      end
-      if box_def.has_key?(:username)
-        box.ssh.username = box_def[:username] 
-        box.winrm.username = box_def[:username]
-      end
-      if box_def.has_key?(:password)
-        box.ssh.password = box_def[:password]
-        box.winrm.password = box_def[:password]
-      end
+      box.vm.box_version = image[:version] if image[:version]
+      box.ssh.username = image[:username]
+      box.ssh.password = image[:password]
+      box.winrm.username = image[:username]
+      box.winrm.password = image[:password]
       box.ssh.insert_key = false  # prevent Vagrant from overriding the authorized_keys
-      # Download image
-      box.vm.box_download_insecure = box_def[:box_img]
-      box.vm.box = box_def[:box_img]
-      if box_def.has_key?(:box_img_version)
-        box.vm.box_version = box_def[:box_img_version]
-      end
       # issue when creating sync folder
       box.vm.synced_folder '.', '/vagrant', disabled: true
       ## Network provisionning
@@ -406,53 +304,36 @@ Vagrant.configure("2") do |config|
             autostart: true
         end
       end
-      # Windows specific
-      if box_def[:bname] == "bastion"
-        box.vm.communicator = :none
+      case image[:os]
+        when "wallix"
+          box.vm.communicator = :none
+        when "windows"
+          box.vm.guest = :windows
+          box.vm.communicator = "winssh"
+          box.winssh.shell = 'powershell'
+          box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "mgt", "-Metric", 5, "-NetPrefix", "#{management_network_prefix}*"]
+          n_info = box_def[:net]
+          box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "lab", "-Metric", 50, "-NetPrefix", "#{n_info[:network]}*"]
+          box.vm.provision :shell, :path => "../../scripts/flush-interface.ps1", privileged: false, args: ["-IFName", "lab"]
+          box.vm.provision :shell, :path => "../../scripts/EnableWinRM.ps1", privileged: false
+          if box_def.has_key?(:ip_p)
+            box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "internet", "-NetPrefix", "#{bridge[:network]}*"]
+            box.vm.provision :shell, :path => "../../scripts/flush-interface.ps1", privileged: false, args: ["-IFName", "internet"]
+          end
+          # prevent ssh connection reset
+          box.vm.provision :shell, :path => "../../scripts/vagrant-route.ps1", privileged: false, args: ["-IFName", "mgt", "-Destination", "#{management_network_prefix}.1"]
+          box.vm.provision :shell, :path => "../../scripts/default_gw.ps1", privileged: false, args: ["-IFName", "lab","-Gateway", n_info[:gw], "-Metric", 50]
+        when "archlinux"
+          box.vm.communicator = "ssh"
+          if box_def[:role] == "member"
+            box.vm.provision :shell, :path => "../../scripts/fix_ip.sh", privileged: true, args: [box_def[:deployment_type], n_info[:gw]]
+          else
+            box.vm.provision :shell, :path => "../../scripts/fix_ip.sh", privileged: true, args: [box_def[:deployment_type], bridge[:gw]]
+          end
+          box.vm.provision :shell, :path => "../../scripts/arch_python.sh", privileged: true, args: ["France"]
+        else
+          raise "Unsupported OS: #{image[:os]}"
       end
-      # Windows specific
-      if box_def[:os] == "windows"
-        box.vm.guest = :windows
-        # bypass winrm problems
-        box.vm.communicator = "winssh"
-        config.winssh.shell = 'powershell'
-        #config.vm.communicator = 'winrm'
-        box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "mgt", "-Metric", 5, "-NetPrefix", "#{management_network_prefix}*"]
-        n_info = box_def[:net]
-        box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "lab", "-Metric", 50, "-NetPrefix", "#{n_info[:network]}*"]
-        box.vm.provision :shell, :path => "../../scripts/flush-interface.ps1", privileged: false, args: ["-IFName", "lab"]
-        box.vm.provision :shell, :path => "../../scripts/EnableWinRM.ps1", privileged: false
-        if box_def.has_key?(:ip_p)
-          box.vm.provision :shell, :path => "../../scripts/manage-interface.ps1", privileged: false, args: ["-NewName", "internet", "-NetPrefix", "#{bridge[:network]}*"]
-          box.vm.provision :shell, :path => "../../scripts/flush-interface.ps1", privileged: false, args: ["-IFName", "internet"]
-        end
-        # prevent ssh connection reset
-        box.vm.provision :shell, :path => "../../scripts/vagrant-route.ps1", privileged: false, args: ["-IFName", "mgt", "-Destination", "#{management_network_prefix}.1"]
-        box.vm.provision :shell, :path => "../../scripts/default_gw.ps1", privileged: false, args: ["-IFName", "lab","-Gateway", n_info[:gw], "-Metric", 50]
-      end
-      # Arch specific
-      if box_def[:os] == "arch"
-        #box.vm.guest = :linux
-        #box.vm.network :public_network, bridge: n_info_p[:name], ip: box_def[:ip_p]
-        box.vm.communicator = "ssh"
-        box.vm.provision :shell, :path => "../../scripts/fix_ip.sh", privileged: true, args: [box_def[:deployment_type], bridge[:gw]]
-        box.vm.provision :shell, :path => "../../scripts/arch_python.sh", privileged: true, args: ["France"]
-      end
-      # Linux specific
-      #if box_def[:os] == "linux"
-      #  box.vm.guest = :linux
-      #  box.vm.communicator = "ssh"
-      #  #  alway provision an internal network on Ethernet 2
-      #  n_info = box_def[:net]
-      #  box.vm.network :private_network, ip: box_def[:ip], virtualbox__intnet: n_info[:name]
-      #  box.vm.provision :shell, :path => "../../scripts/fix_ip_ubuntu.sh", privileged: true, args: [n_info[:gw]]
-      #end
-      #if box_def.has_key?(:forwarded_port)
-      #  # forwarded port explicit
-      #  box_def[:forwarded_port] do |forwarded_port|
-      #    box.vm.network :forwarded_port, guest: forwarded_port[:guest], host: forwarded_port[:host], host_ip: "127.0.0.1", id: forwarded_port[:id]
-      #  end
-      #end
     end
   end
 end
